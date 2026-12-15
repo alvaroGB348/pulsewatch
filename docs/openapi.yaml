@@ -1,0 +1,127 @@
+openapi: 3.0.3
+info:
+  title: PulseWatch API
+  version: 1.0.0
+  description: REST API for real-time service uptime monitoring, incident management, webhooks, and chaos fault injection.
+servers:
+  - url: http://127.0.0.1:3456
+paths:
+  /api/health:
+    get:
+      summary: Application liveness probe
+      responses:
+        '200':
+          description: Healthy server telemetry
+  /api/overview:
+    get:
+      summary: Full dashboard telemetry snapshot
+      responses:
+        '200':
+          description: Global KPIs, services, incidents, webhooks, and chaos configurations
+  /api/public/status:
+    get:
+      summary: Customer-facing status page feed
+      responses:
+        '200':
+          description: Public services and public incidents only
+  /api/services:
+    get:
+      summary: List all monitored services with metrics
+      responses:
+        '200':
+          description: Array of services
+    post:
+      summary: Create a new monitored endpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, url]
+              properties:
+                name: { type: string }
+                url: { type: string, format: uri }
+                method: { type: string, enum: [GET, HEAD, POST] }
+                category: { type: string }
+                region: { type: string }
+                interval_sec: { type: integer, minimum: 5, maximum: 300 }
+                expected_status: { type: integer }
+                degraded_threshold_ms: { type: integer }
+                is_public: { type: boolean }
+      responses:
+        '201':
+          description: Created monitor
+        '400':
+          description: Validation error
+  /api/services/{id}:
+    patch:
+      summary: Update or pause/resume a monitor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated monitor
+    delete:
+      summary: Delete a monitor and its check history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted monitor
+  /api/services/{id}/check:
+    post:
+      summary: Execute an immediate health probe for a service
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Check result
+  /api/incidents:
+    get:
+      summary: List incidents with timeline updates
+      responses:
+        '200':
+          description: Incidents list
+    post:
+      summary: Declare a manual incident
+      responses:
+        '201':
+          description: Created incident
+  /api/incidents/{id}/updates:
+    post:
+      summary: Append a timeline update or resolve an incident
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated incident
+  /api/chaos/{key}:
+    post:
+      summary: Inject a fault (healthy, slow, flaky, down) into a built-in simulated microservice
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated chaos configuration
+  /api/stream:
+    get:
+      summary: Server-Sent Events (SSE) stream for live probe, incident, and alert updates
+      responses:
+        '200':
+          description: text/event-stream
