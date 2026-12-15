@@ -1,0 +1,15 @@
+services:
+  pulsewatch:
+    build: .
+    ports:
+      - "3456:3456"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3456
+      - DB_PATH=/app/data/pulsewatch.sqlite
+    volumes:
+      - pulsewatch-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  pulsewatch-data:
